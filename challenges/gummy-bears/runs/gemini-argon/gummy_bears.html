@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Gummy / Bears. — Interactive Soft-Body Candy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #f8f7f4;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #181715;
+      cursor: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Editorial UI Overlay */
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: clamp(24px, 4vw, 56px);
+    }
+
+    .brand-column {
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+
+    .editorial-header {
+      pointer-events: auto;
+    }
+
+    .eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #7c776f;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .eyebrow-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #e12d39;
+      display: inline-block;
+      box-shadow: 0 0 8px rgba(225, 45, 57, 0.6);
+    }
+
+    h1.editorial-title {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(64px, 8.5vw, 122px);
+      line-height: 0.86;
+      letter-spacing: -0.02em;
+      color: #151413;
+      margin-bottom: 18px;
+    }
+
+    h1.editorial-title span {
+      display: block;
+      font-style: normal;
+      letter-spacing: -0.03em;
+    }
+
+    .editorial-subtitle {
+      font-size: clamp(13.5px, 1.1vw, 15.5px);
+      line-height: 1.55;
+      color: #57534e;
+      max-width: 310px;
+      font-weight: 400;
+    }
+
+    .interaction-hints {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 20px;
+    }
+
+    .hint-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+      color: #57534e;
+      background: rgba(255, 255, 255, 0.68);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(24, 23, 21, 0.08);
+      padding: 6px 11px;
+      border-radius: 999px;
+    }
+
+    /* Right Product Card */
+    .control-card {
+      pointer-events: auto;
+      width: 300px;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid rgba(24, 23, 21, 0.08);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow:
+        0 20px 50px rgba(24, 20, 15, 0.06),
+        0 2px 8px rgba(24, 20, 15, 0.03),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card-section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .card-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #78716c;
+    }
+
+    .card-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #1c1917;
+    }
+
+    /* Flavor Swatches */
+    .swatch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .swatch-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      cursor: none;
+      position: relative;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+      box-shadow: 0 4px 12px var(--swatch-shadow, rgba(0,0,0,0.15)), inset 0 2px 5px rgba(255,255,255,0.65);
+    }
+
+    .swatch-btn::after {
+      content: '';
+      position: absolute;
+      top: 5px;
+      left: 7px;
+      width: 10px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.75);
+      transform: rotate(-28deg);
+    }
+
+    .swatch-btn:hover {
+      transform: scale(1.13) translateY(-2px);
+    }
+
+    .swatch-btn.active {
+      transform: scale(1.14);
+      outline: 2px solid #181715;
+      outline-offset: 2px;
+    }
+
+    /* Slider */
+    .slider-wrap {
+      display: flex;
+      flex-direction: column;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: rgba(24, 23, 21, 0.09);
+      border-radius: 999px;
+      outline: none;
+      cursor: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #181715;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    /* Live Telemetry Readouts */
+    .readout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .readout-box {
+      background: rgba(248, 247, 244, 0.85);
+      border: 1px solid rgba(24, 23, 21, 0.06);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .readout-num {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: 30px;
+      line-height: 1;
+      color: #181715;
+      letter-spacing: -0.01em;
+    }
+
+    /* Buttons */
+    .btn-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pour-btn {
+      flex: 1;
+      background: #181715;
+      color: #ffffff;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 600;
+      font-size: 13.5px;
+      letter-spacing: 0.01em;
+      cursor: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.18s ease, box-shadow 0.18s ease;
+      box-shadow: 0 10px 24px rgba(24, 23, 21, 0.16);
+    }
+
+    .pour-btn:hover {
+      background: #2b2926;
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(24, 23, 21, 0.22);
+    }
+
+    .pour-btn:active {
+      transform: scale(0.97);
+    }
+
+    .tidy-btn {
+      background: rgba(24, 23, 21, 0.06);
+      color: #181715;
+      border: 1px solid rgba(24, 23, 21, 0.08);
+      border-radius: 14px;
+      padding: 0 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      cursor: none;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .tidy-btn:hover {
+      background: rgba(24, 23, 21, 0.11);
+    }
+
+    .tidy-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Custom Circular Cursor */
+    #custom-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(24, 23, 21, 0.55);
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(2px);
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: width 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  height 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  background-color 0.2s ease,
+                  border-color 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #custom-cursor::after {
+      content: '';
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(24, 23, 21, 0.7);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    #custom-cursor.hovering {
+      width: 38px;
+      height: 38px;
+      border-color: rgba(24, 23, 21, 0.85);
+      background: rgba(255, 255, 255, 0.26);
+    }
+
+    #custom-cursor.grabbing {
+      width: 54px;
+      height: 54px;
+      border-color: rgba(24, 23, 21, 0.95);
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    #custom-cursor.grabbing::after {
+      transform: scale(1.8);
+    }
+
+    @media (max-width: 768px) {
+      body {
+        cursor: auto;
+      }
+      #custom-cursor {
+        display: none;
+      }
+      .ui-layer {
+        flex-direction: column;
+        padding: 20px;
+      }
+      .brand-column {
+        height: auto;
+      }
+      h1.editorial-title {
+        font-size: 54px;
+        margin-bottom: 8px;
+      }
+      .editorial-subtitle {
+        font-size: 13px;
+        max-width: 260px;
+      }
+      .interaction-hints {
+        display: none;
+      }
+      .control-card {
+        width: 100%;
+        padding: 16px;
+        gap: 12px;
+        margin-top: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div class="ui-layer">
+    <div class="brand-column">
+      <div class="editorial-header">
+        <div class="eyebrow">
+          <span class="eyebrow-dot" id="eyebrow-dot"></span>
+          <span>Confectionery Soft-Body Study No. 04</span>
+        </div>
+        <h1 class="editorial-title">
+          Gummy
+          <span>/ Bears.</span>
+        </h1>
+        <p class="editorial-subtitle">
+          Translucent gelatin metaballs with volume-preserving shape matching. Pinch an ear, stretch a limb, pancake the head, or fling across the tabletop.
+        </p>
+      </div>
+
+      <div class="interaction-hints">
+        <span class="hint-pill">Pull upward to stretch neck</span>
+        <span class="hint-pill">Squash head downward to launch</span>
+        <span class="hint-pill">Throw to bowl into the pile</span>
+      </div>
+    </div>
+
+    <aside class="control-card">
+      <div>
+        <div class="card-section-header">
+          <span class="card-label">Flavor Palette</span>
+          <span class="card-value" id="flavor-name">All Assorted</span>
+        </div>
+        <div class="swatch-row" id="swatch-container">
+          <button class="swatch-btn active" data-flavor="all" title="Assorted Flavors" style="background: conic-gradient(#e01e2b, #ff6b00, #ffd000, #34b233, #f5f2d0, #e01e2b); --swatch-shadow: rgba(224,30,43,0.25);"></button>
+          <button class="swatch-btn" data-flavor="0" title="Cherry Red" style="background: radial-gradient(circle at 35% 35%, #ff5c67, #c9101d); --swatch-shadow: rgba(201,16,29,0.38);"></button>
+          <button class="swatch-btn" data-flavor="1" title="Mandarin Orange" style="background: radial-gradient(circle at 35% 35%, #ff9d42, #e05300); --swatch-shadow: rgba(224,83,0,0.38);"></button>
+          <button class="swatch-btn" data-flavor="2" title="Lemon Yellow" style="background: radial-gradient(circle at 35% 35%, #ffea61, #dba800); --swatch-shadow: rgba(219,168,0,0.38);"></button>
+          <button class="swatch-btn" data-flavor="3" title="Apple Green" style="background: radial-gradient(circle at 35% 35%, #6ee85f, #1d9424); --swatch-shadow: rgba(29,148,36,0.38);"></button>
+          <button class="swatch-btn" data-flavor="4" title="Clear Pineapple" style="background: radial-gradient(circle at 35% 35%, #fffffa, #dfd8b8); --swatch-shadow: rgba(180,170,130,0.35);"></button>
+        </div>
+      </div>
+
+      <div class="slider-wrap">
+        <div class="card-section-header">
+          <span class="card-label">Gelatin Wobble</span>
+          <span class="card-value" id="wobble-readout">75%</span>
+        </div>
+        <input type="range" id="wobble-slider" min="20" max="100" value="75" />
+      </div>
+
+      <div class="readout-grid">
+        <div class="readout-box">
+          <span class="card-label">Stretch</span>
+          <span class="readout-num" id="stretch-readout">1.00×</span>
+        </div>
+        <div class="readout-box">
+          <span class="card-label">Bounces</span>
+          <span class="readout-num" id="bounces-readout">0</span>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button class="pour-btn" id="pour-btn">
+          <span>Pour more bears</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12l7 7 7-7"/>
+          </svg>
+        </button>
+        <button class="tidy-btn" id="reset-btn" title="Reset tabletop">Reset</button>
+      </div>
+    </aside>
+  </div>
+
+  <div id="custom-cursor"></div>
+
+  <!-- Three.js and MarchingCubes from CDN -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // -------------------------------------------------------------------------
+    // 1. FLAVOR DEFINITIONS & OPTICAL CANDY PARAMETERS
+    // -------------------------------------------------------------------------
+    const FLAVORS = [
+      {
+        name: 'Cherry Red',
+        color: new THREE.Color('#ff2332'),
+        attenuation: new THREE.Color('#7a000c'),
+        shadowColor: new THREE.Color('#d91828'),
+        emissive: new THREE.Color('#380206'),
+        transmission: 0.93
+      },
+      {
+        name: 'Mandarin Orange',
+        color: new THREE.Color('#ff6d0a'),
+        attenuation: new THREE.Color('#9e2a00'),
+        shadowColor: new THREE.Color('#e85d04'),
+        emissive: new THREE.Color('#361100'),
+        transmission: 0.93
+      },
+      {
+        name: 'Lemon Yellow',
+        color: new THREE.Color('#ffd60a'),
+        attenuation: new THREE.Color('#b57c00'),
+        shadowColor: new THREE.Color('#e0b400'),
+        emissive: new THREE.Color('#332500'),
+        transmission: 0.94
+      },
+      {
+        name: 'Apple Green',
+        color: new THREE.Color('#38cf2e'),
+        attenuation: new THREE.Color('#095c14'),
+        shadowColor: new THREE.Color('#27ab20'),
+        emissive: new THREE.Color('#062908'),
+        transmission: 0.93
+      },
+      {
+        name: 'Clear Pineapple',
+        color: new THREE.Color('#fffbe6'),
+        attenuation: new THREE.Color('#d8c78a'),
+        shadowColor: new THREE.Color('#c9bc8e'),
+        emissive: new THREE.Color('#211d12'),
+        transmission: 0.97
+      }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 2. SCENE, CAMERA, RENDERER & STUDIO LIGHTING
+    // -------------------------------------------------------------------------
+    const container = document.getElementById('canvas-container');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#f8f7f4');
+    scene.fog = new THREE.Fog('#f8f7f4', 18, 36);
+
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 7.6, 11.2);
+    camera.lookAt(0, 0.75, 0);
+
+    // Bright studio environment for realistic candy refraction & sharp clearcoat highlights
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.03).texture;
+
+    // Key light, warm rim backlight, and soft fill
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfffdf8, 2.3);
+    keyLight.position.set(5.5, 12.0, 6.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 25;
+    const d = 8.5;
+    keyLight.shadow.camera.left = -d;
+    keyLight.shadow.camera.right = d;
+    keyLight.shadow.camera.top = d;
+    keyLight.shadow.camera.bottom = -d;
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.radius = 4;
+    scene.add(keyLight);
+
+    // Strong back-rim light to illuminate translucent gummy bellies from behind
+    const backLight = new THREE.DirectionalLight(0xffffff, 2.6);
+    backLight.position.set(-4.0, 6.5, -8.5);
+    scene.add(backLight);
+
+    const bounceLight = new THREE.DirectionalLight(0xfff6e5, 0.9);
+    bounceLight.position.set(0, -5, 2);
+    scene.add(bounceLight);
+
+    // Seamless white editorial tabletop
+    const tableGeo = new THREE.PlaneGeometry(80, 80);
+    const tableMat = new THREE.MeshStandardMaterial({
+      color: 0xf8f7f4,
+      roughness: 0.88,
+      metalness: 0.0,
+      envMapIntensity: 0.35
+    });
+    const tableMesh = new THREE.Mesh(tableGeo, tableMat);
+    tableMesh.rotation.x = -Math.PI / 2;
+    tableMesh.receiveShadow = true;
+    scene.add(tableMesh);
+
+    // -------------------------------------------------------------------------
+    // 3. PROCEDURAL SOFT CAUSTIC SHADOW TEXTURE
+    // -------------------------------------------------------------------------
+    function createCausticShadowTexture() {
+      const size = 128;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createRadialGradient(
+        size * 0.5, size * 0.5, size * 0.04,
+        size * 0.5, size * 0.5, size * 0.48
+      );
+      grad.addColorStop(0.0, 'rgba(255, 255, 255, 0.88)');
+      grad.addColorStop(0.35, 'rgba(255, 255, 255, 0.52)');
+      grad.addColorStop(0.7, 'rgba(255, 255, 255, 0.14)');
+      grad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+    const shadowTexture = createCausticShadowTexture();
+
+    // -------------------------------------------------------------------------
+    // 4. CANDY MATERIAL GENERATOR (BEER-LAMBERT SUBSURFACE + CLEARCOAT)
+    // -------------------------------------------------------------------------
+    function createGummyMaterial(flavor) {
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: flavor.color,
+        emissive: flavor.emissive,
+        emissiveIntensity: 0.35,
+        roughness: 0.13,
+        metalness: 0.0,
+        transmission: flavor.transmission,
+        ior: 1.49, // Gelatin / sugar syrup index of refraction
+        thickness: 2.3,
+        attenuationColor: flavor.attenuation,
+        attenuationDistance: 0.85,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.07,
+        envMapIntensity: 1.55,
+        transparent: true
+      });
+
+      // Enhance internal gummy glow & deeper absorption in thick belly regions
+      mat.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <tonemapping_fragment>',
+          `
+          // Rim & internal candy scattering boost
+          vec3 viewDir = normalize(vViewPosition);
+          float fresnel = pow(1.0 - abs(dot(normal, viewDir)), 2.4);
+          gl_FragColor.rgb += diffuseColor.rgb * fresnel * 0.18;
+          #include <tonemapping_fragment>
+          `
+        );
+      };
+      return mat;
+    }
+
+    const flavorMaterials = FLAVORS.map(createGummyMaterial);
+
+    // -------------------------------------------------------------------------
+    // 5. ANATOMICAL GUMMY BEAR SOFT-BODY & IMPLICIT METABALLS
+    // -------------------------------------------------------------------------
+    // Node indices:
+    // 0: Chest/Upper Torso
+    // 1: Lower Belly/Pelvis
+    // 2: Rounded Belly Bump
+    // 3: Head
+    // 4: Left Ear
+    // 5: Right Ear
+    // 6: Snout
+    // 7: Left Arm
+    // 8: Right Arm
+    // 9: Left Leg
+    // 10: Right Leg
+    const ANATOMY_NODES = [
+      { name: 'chest',    pos: [0.00, 0.88,  0.00], mass: 1.6, radius: 0.36, ballStrength: 0.31 },
+      { name: 'pelvis',   pos: [0.00, 0.44, -0.02], mass: 2.1, radius: 0.43, ballStrength: 0.39 },
+      { name: 'belly',    pos: [0.00, 0.56,  0.22], mass: 1.2, radius: 0.32, ballStrength: 0.25 },
+      { name: 'head',     pos: [0.00, 1.44,  0.03], mass: 1.5, radius: 0.42, ballStrength: 0.43 },
+      { name: 'earL',     pos: [-0.30, 1.78, -0.02], mass: 0.45, radius: 0.18, ballStrength: 0.145 },
+      { name: 'earR',     pos: [ 0.30, 1.78, -0.02], mass: 0.45, radius: 0.18, ballStrength: 0.145 },
+      { name: 'snout',    pos: [0.00, 1.38,  0.34], mass: 0.5, radius: 0.20, ballStrength: 0.155 },
+      { name: 'armL',     pos: [-0.44, 0.94,  0.20], mass: 0.6, radius: 0.21, ballStrength: 0.165 },
+      { name: 'armR',     pos: [ 0.44, 0.94,  0.20], mass: 0.6, radius: 0.21, ballStrength: 0.165 },
+      { name: 'legL',     pos: [-0.29, 0.23,  0.27], mass: 0.85, radius: 0.23, ballStrength: 0.195 },
+      { name: 'legR',     pos: [ 0.29, 0.23,  0.27], mass: 0.85, radius: 0.23, ballStrength: 0.195 }
+    ];
+
+    // Molded candy facial bumps (tiny eyes, nose tip, and classic Haribo-style chest V-ridge)
+    const MOLDED_DETAILS = [
+      { parentA: 3, parentB: 6, offset: [-0.14, 0.09, 0.17], strength: 0.034 }, // Left Eye
+      { parentA: 3, parentB: 6, offset: [ 0.14, 0.09, 0.17], strength: 0.034 }, // Right Eye
+      { parentA: 6, parentB: 6, offset: [ 0.00, 0.04, 0.11], strength: 0.038 }, // Tiny Nose Tip
+      { parentA: 0, parentB: 2, offset: [-0.11, 0.16, 0.17], strength: 0.036 }, // Chest Collar L
+      { parentA: 0, parentB: 2, offset: [ 0.11, 0.16, 0.17], strength: 0.036 }  // Chest Collar R
+    ];
+
+    // Stretchy metaball strands connecting head, ears, snout, arms, legs, and torso
+    const STRETCH_STRANDS = [
+      { a: 0, b: 3, samples: 4, baseStrength: 0.13 }, // Neck strand
+      { a: 0, b: 1, samples: 3, baseStrength: 0.18 }, // Spine strand
+      { a: 3, b: 4, samples: 3, baseStrength: 0.075 }, // Left Ear root
+      { a: 3, b: 5, samples: 3, baseStrength: 0.075 }, // Right Ear root
+      { a: 3, b: 6, samples: 2, baseStrength: 0.095 }, // Snout bridge
+      { a: 0, b: 7, samples: 4, baseStrength: 0.095 }, // Left Arm strand
+      { a: 0, b: 8, samples: 4, baseStrength: 0.095 }, // Right Arm strand
+      { a: 1, b: 9, samples: 4, baseStrength: 0.115 }, // Left Leg strand
+      { a: 1, b: 10, samples: 4, baseStrength: 0.115 } // Right Leg strand
+    ];
+
+    // Reusable math temporaries
+    const _v1 = new THREE.Vector3();
+    const _v2 = new THREE.Vector3();
+    const _v3 = new THREE.Vector3();
+    const _v4 = new THREE.Vector3();
+    const _quat = new THREE.Quaternion();
+    const _mat3 = new THREE.Matrix3();
+
+    // Global simulation state
+    let wobbleSetting = 0.75; // Controlled by UI slider
+    let selectedFlavorFilter = 'all';
+    let totalBounceCount = 0;
+    let currentMaxStretch = 1.0;
+
+    const bounceReadoutEl = document.getElementById('bounces-readout');
+    const stretchReadoutEl = document.getElementById('stretch-readout');
+
+    function registerBounce() {
+      totalBounceCount++;
+      bounceReadoutEl.textContent = totalBounceCount.toLocaleString();
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. GUMMY BEAR CLASS (SOFT-BODY + MARCHING CUBES SURFACE)
+    // -------------------------------------------------------------------------
+    class GummyBear {
+      constructor(flavorIndex, startPosition, initialRotationY = 0) {
+        this.flavorIndex = flavorIndex;
+        this.flavor = FLAVORS[flavorIndex];
+        this.material = flavorMaterials[flavorIndex];
+
+        // Marching Cubes implicit surface mesh
+        // Resolution 34 balances glossy organic curvature and 60fps with multiple bears
+        this.mcResolution = 34;
+        this.mcScale = 2.6; // World-space half-extent of the MC field box
+        this.mc = new MarchingCubes(this.mcResolution, this.material, false, false, 32000);
+        this.mc.isolation = 76;
+        this.mc.castShadow = true;
+        this.mc.receiveShadow = false;
+        this.mc.frustumCulled = false;
+        scene.add(this.mc);
+
+        // Colored soft shadow blob underneath the bear
+        const shadowMat = new THREE.MeshBasicMaterial({
+          map: shadowTexture,
+          color: this.flavor.shadowColor,
+          transparent: true,
+          opacity: 0.42,
+          depthWrite: false,
+          blending: THREE.NormalBlending
+        });
+        const shadowGeo = new THREE.PlaneGeometry(2.3, 2.3);
+        this.shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
+        this.shadowMesh.rotation.x = -Math.PI / 2;
+        this.shadowMesh.position.y = 0.006;
+        scene.add(this.shadowMesh);
+
+        // Build soft-body mass points
+        this.nodes = [];
+        this.totalMass = 0;
+        const rotQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), initialRotationY);
+
+        // Compute rest center of mass
+        this.restCom = new THREE.Vector3();
+        for (let i = 0; i < ANATOMY_NODES.length; i++) {
+          const spec = ANATOMY_NODES[i];
+          this.restCom.addScaledVector(new THREE.Vector3(...spec.pos), spec.mass);
+          this.totalMass += spec.mass;
+        }
+        this.restCom.divideScalar(this.totalMass);
+
+        for (let i = 0; i < ANATOMY_NODES.length; i++) {
+          const spec = ANATOMY_NODES[i];
+          const restRel = new THREE.Vector3(...spec.pos).sub(this.restCom);
+          const worldPos = restRel.clone().applyQuaternion(rotQ).add(startPosition);
+          this.nodes.push({
+            index: i,
+            name: spec.name,
+            pos: worldPos.clone(),
+            prevPos: worldPos.clone(),
+            vel: new THREE.Vector3(),
+            restRel: restRel,
+            goalPos: worldPos.clone(),
+            mass: spec.mass,
+            invMass: 1 / spec.mass,
+            radius: spec.radius,
+            ballStrength: spec.ballStrength,
+            restDistToRoot: 0
+          });
+        }
+
+        // Build structural & shear distance constraints
+        this.springs = [];
+        for (let i = 0; i < this.nodes.length; i++) {
+          for (let j = i + 1; j < this.nodes.length; j++) {
+            const dist = this.nodes[i].restRel.distanceTo(this.nodes[j].restRel);
+            // Connect nearby anatomical neighbors and cross-braces
+            const isCore = (i <= 3 && j <= 3);
+            if (dist < 1.05 || isCore) {
+              this.springs.push({
+                a: i,
+                b: j,
+                restLen: dist,
+                compliance: isCore ? 0.008 : 0.022
+              });
+            }
+          }
+        }
+
+        // Store rest distances for strand thinning calculations
+        for (const strand of STRETCH_STRANDS) {
+          strand.restLen = this.nodes[strand.a].restRel.distanceTo(this.nodes[strand.b].restRel);
+        }
+
+        // Current best-fit orientation quaternion (tracked via polar rotational extraction)
+        this.orientation = rotQ.clone();
+        this.com = startPosition.clone();
+        this.boundingRadius = 1.45;
+
+        // Track pancake energy when user squashes the head downward
+        this.pancakeCompression = 0;
+        this.wasAirborne = startPosition.y > 1.3;
+        this.idleHopTimer = 1.8 + Math.random() * 4.2;
+        this.grabbedNodeIndex = -1;
+        this.grabTarget = new THREE.Vector3();
+        this.maxLocalStretch = 1.0;
+
+        this.updateMarchingCubes();
+      }
+
+      setFlavor(flavorIndex) {
+        this.flavorIndex = flavorIndex;
+        this.flavor = FLAVORS[flavorIndex];
+        this.material = flavorMaterials[flavorIndex];
+        this.mc.material = this.material;
+        this.shadowMesh.material.color.copy(this.flavor.shadowColor);
+      }
+
+      // Compute center of mass
+      computeCOM() {
+        this.com.set(0, 0, 0);
+        for (let i = 0; i < this.nodes.length; i++) {
+          const n = this.nodes[i];
+          this.com.addScaledVector(n.pos, n.mass);
+        }
+        this.com.divideScalar(this.totalMass);
+      }
+
+      // Extract optimal rigid rotation matching rest shape to deformed nodes (Müller et al. Quaternion Shape Matching)
+      updateShapeMatchingOrientation() {
+        for (let iter = 0; iter < 5; iter++) {
+          _v1.set(0, 0, 0); // Accumulator for torque / omega
+          let denom = 0;
+
+          for (let i = 0; i < this.nodes.length; i++) {
+            const n = this.nodes[i];
+            // q_i = R * restRel
+            _v2.copy(n.restRel).applyQuaternion(this.orientation);
+            // p_i = pos - com
+            _v3.copy(n.pos).sub(this.com);
+
+            // cross(q_i, p_i)
+            _v4.crossVectors(_v2, _v3);
+            _v1.addScaledVector(_v4, n.mass);
+            denom += n.mass * Math.abs(_v2.dot(_v3));
+          }
+
+          if (denom < 1e-6) break;
+          const angle = _v1.length() / denom;
+          if (angle < 1e-4) break;
+
+          _v1.normalize();
+          _quat.setFromAxisAngle(_v1, angle * 0.85);
+          this.orientation.premultiply(_quat).normalize();
+        }
+      }
+
+      // Sub-stepped soft-body physics update
+      stepPhysics(dt, substeps) {
+        const subDt = dt / substeps;
+        const gravity = -24.0;
+
+        // Stiffness & damping derived from the "Gelatin Wobble" slider
+        // Higher wobble = looser shape matching + less velocity damping = prolonged jiggle
+        const shapeStiffness = THREE.MathUtils.lerp(0.46, 0.14, wobbleSetting);
+        const damping = THREE.MathUtils.lerp(0.985, 0.9945, wobbleSetting);
+
+        for (let step = 0; step < substeps; step++) {
+          // 1. External forces & Verlet prediction
+          for (let i = 0; i < this.nodes.length; i++) {
+            const n = this.nodes[i];
+            n.vel.y += gravity * subDt;
+            n.vel.multiplyScalar(damping);
+            n.prevPos.copy(n.pos);
+            n.pos.addScaledVector(n.vel, subDt);
+          }
+
+          // 2. If grabbed, pull grabbed node strongly toward cursor target and tug neighbors
+          if (this.grabbedNodeIndex !== -1) {
+            const grabbed = this.nodes[this.grabbedNodeIndex];
+            _v1.subVectors(this.grabTarget, grabbed.pos);
+            grabbed.pos.addScaledVector(_v1, 0.62);
+
+            // Detect if user is pressing the head or upper body straight down onto the table (pancaking)
+            if ((this.grabbedNodeIndex === 3 || this.grabbedNodeIndex === 0) && this.grabTarget.y < 0.72) {
+              const squashAmount = THREE.MathUtils.clamp((0.75 - this.grabTarget.y) * 1.4, 0, 1.1);
+              this.pancakeCompression = Math.max(this.pancakeCompression, squashAmount);
+            }
+          }
+
+          // 3. Volume-Preserving Shape Matching Goal Calculation
+          this.computeCOM();
+          this.updateShapeMatchingOrientation();
+
+          // Measure vertical compression/extension along bear's local up-axis for volume conservation
+          const localUp = _v1.set(0, 1, 0).applyQuaternion(this.orientation);
+          const headPelvisVec = _v2.subVectors(this.nodes[3].pos, this.nodes[1].pos);
+          const restHeadPelvis = 1.0; // Rest distance between head (1.44) and pelvis (0.44)
+          const currentHeightProj = Math.max(0.28, headPelvisVec.dot(localUp));
+          const verticalStretch = THREE.MathUtils.clamp(currentHeightProj / restHeadPelvis, 0.38, 2.4);
+
+          // Volume preservation: λ_x * λ_y * λ_z = 1  => lateral scale = 1 / sqrt(verticalStretch)
+          const lateralBulge = 1.0 / Math.sqrt(verticalStretch);
+
+          for (let i = 0; i < this.nodes.length; i++) {
+            const n = this.nodes[i];
+            // Scale rest coordinates in local frame to preserve volume (bulge sideways when squashed!)
+            _v3.copy(n.restRel);
+            _v3.x *= lateralBulge;
+            _v3.z *= lateralBulge;
+            _v3.y *= THREE.MathUtils.lerp(1.0, verticalStretch, 0.18);
+
+            n.goalPos.copy(_v3).applyQuaternion(this.orientation).add(this.com);
+
+            // Blend node toward shape-matched goal
+            const nodeStiffness = (i === this.grabbedNodeIndex) ? shapeStiffness * 0.15 : shapeStiffness;
+            n.pos.lerp(n.goalPos, nodeStiffness);
+          }
+
+          // 4. Distance Spring Constraints (maintains elastic connectivity during extreme pulls)
+          for (let s = 0; s < this.springs.length; s++) {
+            const sp = this.springs[s];
+            const nA = this.nodes[sp.a];
+            const nB = this.nodes[sp.b];
+            _v1.subVectors(nB.pos, nA.pos);
+            const len = _v1.length();
+            if (len < 1e-5) continue;
+
+            const diff = (len - sp.restLen) / len;
+            // Allow generous elastic stretching when grabbed, firmer resistance on compression
+            const stiffness = (len > sp.restLen) ? 0.18 : 0.42;
+            const wA = (sp.a === this.grabbedNodeIndex) ? 0.08 : nA.invMass;
+            const wB = (sp.b === this.grabbedNodeIndex) ? 0.08 : nB.invMass;
+            const wSum = wA + wB;
+            if (wSum > 0) {
+              const corr = diff * stiffness / wSum;
+              nA.pos.addScaledVector(_v1, corr * wA);
+              nB.pos.addScaledVector(_v1, -corr * wB);
+            }
+          }
+
+          // 5. Tabletop collision, friction & bouncy landing squash
+          for (let i = 0; i < this.nodes.length; i++) {
+            const n = this.nodes[i];
+            const minY = n.radius * 0.78;
+            if (n.pos.y < minY) {
+              const pen = minY - n.pos.y;
+              n.pos.y = minY;
+
+              // Spread sideways on impact / compression (jelly bulge on table)
+              _v2.subVectors(n.pos, this.com);
+              _v2.y = 0;
+              if (_v2.lengthSq() > 0.0001) {
+                _v2.normalize();
+                n.pos.addScaledVector(_v2, pen * 0.28);
+              }
+
+              // Table friction
+              const dx = n.pos.x - n.prevPos.x;
+              const dz = n.pos.z - n.prevPos.z;
+              n.pos.x -= dx * 0.26;
+              n.pos.z -= dz * 0.26;
+            }
+
+            // Soft invisible play-area boundary so bears never get lost off screen
+            const maxRadius = 6.2;
+            const rSq = n.pos.x * n.pos.x + n.pos.z * n.pos.z;
+            if (rSq > maxRadius * maxRadius) {
+              const r = Math.sqrt(rSq);
+              n.pos.x *= (maxRadius / r);
+              n.pos.z *= (maxRadius / r);
+            }
+          }
+
+          // 6. Update velocities from positions
+          for (let i = 0; i < this.nodes.length; i++) {
+            const n = this.nodes[i];
+            n.vel.subVectors(n.pos, n.prevPos).divideScalar(subDt);
+
+            // Elastic rubbery bounce when hitting the floor at high speed
+            const minY = n.radius * 0.78 + 0.01;
+            if (n.pos.y <= minY && n.vel.y < -1.8) {
+              n.vel.y = -n.vel.y * 0.48;
+            }
+          }
+        }
+
+        // Measure current stretch ratio for UI telemetry and strand thinning
+        let maxRatio = 1.0;
+        for (const strand of STRETCH_STRANDS) {
+          const d = this.nodes[strand.a].pos.distanceTo(this.nodes[strand.b].pos);
+          const ratio = d / strand.restLen;
+          if (ratio > maxRatio) maxRatio = ratio;
+        }
+        this.maxLocalStretch = maxRatio;
+
+        // Detect landing bounce for counter & squash impulse
+        this.computeCOM();
+        const lowestY = this.getLowestPointY();
+        if (this.wasAirborne && lowestY < 0.34) {
+          this.wasAirborne = false;
+          registerBounce();
+        } else if (lowestY > 0.65) {
+          this.wasAirborne = true;
+        }
+
+        // Idle autonomous hops with squash and stretch
+        if (this.grabbedNodeIndex === -1 && !this.wasAirborne) {
+          this.idleHopTimer -= dt;
+          if (this.idleHopTimer <= 0) {
+            this.idleHopTimer = 3.2 + Math.random() * 5.5;
+            this.triggerIdleHop();
+          }
+        }
+      }
+
+      getLowestPointY() {
+        let minY = Infinity;
+        for (let i = 0; i < this.nodes.length; i++) {
+          if (this.nodes[i].pos.y < minY) minY = this.nodes[i].pos.y;
+        }
+        return minY;
+      }
+
+      // Playful autonomous hop with pre-squash and upward pop
+      triggerIdleHop() {
+        const hopDirX = (Math.random() - 0.5) * 2.2;
+        const hopDirZ = (Math.random() - 0.5) * 2.2;
+        for (let i = 0; i < this.nodes.length; i++) {
+          const n = this.nodes[i];
+          // Head & ears pop up slightly faster than belly so it stretches mid-hop
+          const headBoost = (i === 3 || i === 4 || i === 5) ? 1.32 : 0.92;
+          n.vel.y += (3.8 + Math.random() * 1.6) * headBoost;
+          n.vel.x += hopDirX;
+          n.vel.z += hopDirZ;
+        }
+      }
+
+      // Release handler: handles pancake pop-up OR stretched neck snap-back hop
+      onReleaseGrab(throwVelocity) {
+        const grabbedIdx = this.grabbedNodeIndex;
+        this.grabbedNodeIndex = -1;
+
+        // If user squashed the head downward ("pancaked" the bear), launch it upward!
+        if (this.pancakeCompression > 0.18) {
+          const launchPower = 6.5 + this.pancakeCompression * 7.5;
+          for (let i = 0; i < this.nodes.length; i++) {
+            const n = this.nodes[i];
+            const topBoost = (i === 3 || i === 4 || i === 5) ? 1.35 : 1.0;
+            n.vel.y = launchPower * topBoost;
+            // Add slight elastic outward wobble
+            n.vel.x += (Math.random() - 0.5) * 2.0;
+            n.vel.z += (Math.random() - 0.5) * 2.0;
+          }
+          this.pancakeCompression = 0;
+          registerBounce();
+          return;
+        }
+        this.pancakeCompression = 0;
+
+        // If user pulled the head or ears upward, snap back and hop
+        if (grabbedIdx !== -1 && this.maxLocalStretch > 1.25) {
+          for (let i = 0; i < this.nodes.length; i++) {
+            const n = this.nodes[i];
+            if (i !== grabbedIdx) {
+              n.vel.y += 2.6 * Math.min(2.0, this.maxLocalStretch - 1.0);
+            }
+          }
+        }
+
+        // Apply throw impulse if flung rapidly
+        if (throwVelocity && throwVelocity.lengthSq() > 1.2) {
+          const clampedVel = throwVelocity.clone().clampLength(0, 19.0);
+          for (let i = 0; i < this.nodes.length; i++) {
+            this.nodes[i].vel.addScaledVector(clampedVel, 0.78);
+          }
+        }
+      }
+
+      // Render smooth implicit surface via Marching Cubes metaballs
+      updateMarchingCubes() {
+        this.computeCOM();
+
+        // Position MarchingCubes bounding volume centered on the bear's COM
+        // Scale adapts dynamically if the bear is stretched far out so limbs are never clipped
+        const dynamicScale = Math.max(this.mcScale, Math.min(4.6, 2.1 + this.maxLocalStretch * 0.72));
+        this.mc.position.copy(this.com);
+        this.mc.scale.set(dynamicScale, dynamicScale, dynamicScale);
+        this.mc.reset();
+
+        const invSpan = 1.0 / (2.0 * dynamicScale);
+        const scaleCompensation = (this.mcScale / dynamicScale) * (this.mcScale / dynamicScale);
+        const subtract = 12.0;
+
+        const addWorldBall = (wx, wy, wz, strength) => {
+          const bx = (wx - this.com.x) * invSpan + 0.5;
+          const by = (wy - this.com.y) * invSpan + 0.5;
+          const bz = (wz - this.com.z) * invSpan + 0.5;
+          if (bx > 0.04 && bx < 0.96 && by > 0.04 && by < 0.96 && bz > 0.04 && bz < 0.96) {
+            this.mc.addBall(bx, by, bz, strength * scaleCompensation, subtract);
+          }
+        };
+
+        // 1. Primary anatomical mass metaballs (Head, Ears, Snout, Chest, Pelvis, Belly, Hands, Feet)
+        for (let i = 0; i < this.nodes.length; i++) {
+          const n = this.nodes[i];
+          addWorldBall(n.pos.x, n.pos.y, n.pos.z, n.ballStrength);
+        }
+
+        // 2. Stretchy connecting strands (limbs & neck thin out realistically as they stretch!)
+        for (let s = 0; s < STRETCH_STRANDS.length; s++) {
+          const strand = STRETCH_STRANDS[s];
+          const pA = this.nodes[strand.a].pos;
+          const pB = this.nodes[strand.b].pos;
+          const currentLen = pA.distanceTo(pB);
+          const stretchRatio = Math.max(0.75, currentLen / strand.restLen);
+
+          // Conservation of strand volume: strength drops as strand elongates
+          const thinFactor = 1.0 / Math.pow(stretchRatio, 0.88);
+          const strandStrength = strand.baseStrength * thinFactor;
+
+          for (let k = 1; k <= strand.samples; k++) {
+            const t = k / (strand.samples + 1);
+            // Slight mid-strand tapering for extra organic rubber-band feel
+            const midPinch = 1.0 - 0.22 * Math.sin(t * Math.PI) * Math.max(0, stretchRatio - 1.05);
+            const wx = THREE.MathUtils.lerp(pA.x, pB.x, t);
+            const wy = THREE.MathUtils.lerp(pA.y, pB.y, t);
+            const wz = THREE.MathUtils.lerp(pA.z, pB.z, t);
+            addWorldBall(wx, wy, wz, strandStrength * midPinch);
+          }
+        }
+
+        // 3. Molded candy details (tiny eyes, nose bump, and chest V-ridge that move with head/chest)
+        for (let d = 0; d < MOLDED_DETAILS.length; d++) {
+          const det = MOLDED_DETAILS[d];
+          const anchor = this.nodes[det.parentA].pos;
+          _v1.set(det.offset[0], det.offset[1], det.offset[2]).applyQuaternion(this.orientation);
+          addWorldBall(anchor.x + _v1.x, anchor.y + _v1.y, anchor.z + _v1.z, det.strength);
+        }
+
+        this.mc.update();
+
+        // Update colored caustic shadow underneath the bear
+        const heightAboveTable = Math.max(0, this.com.y - 0.65);
+        const shadowSpread = 1.0 + heightAboveTable * 0.22 + (1.0 / Math.max(0.5, this.com.y)) * 0.15;
+        this.shadowMesh.position.x = this.com.x - 0.12 * heightAboveTable;
+        this.shadowMesh.position.z = this.com.z - 0.12 * heightAboveTable;
+        this.shadowMesh.scale.setScalar(shadowSpread);
+        this.shadowMesh.material.opacity = THREE.MathUtils.clamp(0.46 - heightAboveTable * 0.08, 0.08, 0.52);
+      }
+
+      dispose() {
+        scene.remove(this.mc);
+        scene.remove(this.shadowMesh);
+        this.mc.geometry.dispose();
+        this.shadowMesh.geometry.dispose();
+        this.shadowMesh.material.dispose();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. BEAR-TO-BEAR SOFT-BODY COLLISION SOLVER
+    // -------------------------------------------------------------------------
+    const bears = [];
+
+    function resolveBearCollisions() {
+      const count = bears.length;
+      for (let i = 0; i < count; i++) {
+        const bA = bears[i];
+        for (let j = i + 1; j < count; j++) {
+          const bB = bears[j];
+
+          // Broadphase sphere check
+          const comDistSq = bA.com.distanceToSquared(bB.com);
+          const maxSep = bA.boundingRadius + bB.boundingRadius;
+          if (comDistSq > maxSep * maxSep) continue;
+
+          // Narrowphase node-to-node soft repulsion
+          for (let na = 0; na < bA.nodes.length; na++) {
+            const nodeA = bA.nodes[na];
+            for (let nb = 0; nb < bB.nodes.length; nb++) {
+              const nodeB = bB.nodes[nb];
+
+              _v1.subVectors(nodeB.pos, nodeA.pos);
+              const distSq = _v1.lengthSq();
+              const minDist = (nodeA.radius + nodeB.radius) * 0.95;
+
+              if (distSq < minDist * minDist && distSq > 1e-6) {
+                const dist = Math.sqrt(distSq);
+                const overlap = (minDist - dist) * 0.55;
+                _v1.divideScalar(dist);
+
+                const wA = (na === bA.grabbedNodeIndex) ? 0.05 : nodeA.invMass;
+                const wB = (nb === bB.grabbedNodeIndex) ? 0.05 : nodeB.invMass;
+                const wSum = wA + wB;
+
+                nodeA.pos.addScaledVector(_v1, -overlap * (wA / wSum));
+                nodeB.pos.addScaledVector(_v1,  overlap * (wB / wSum));
+
+                // Transfer momentum so thrown bears bowl other bears out of the way
+                _v2.subVectors(nodeA.vel, nodeB.vel);
+                const relVn = _v2.dot(_v1);
+                if (relVn > 0) {
+                  const impulse = relVn * 0.45;
+                  nodeA.vel.addScaledVector(_v1, -impulse * (wA / wSum));
+                  nodeB.vel.addScaledVector(_v1,  impulse * (wB / wSum));
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. SPAWNING & POURING BEARS
+    // -------------------------------------------------------------------------
+    function pickFlavorIndex(indexHint = 0) {
+      if (selectedFlavorFilter === 'all') {
+        return indexHint % FLAVORS.length;
+      }
+      return parseInt(selectedFlavorFilter, 10);
+    }
+
+    function spawnInitialHandful() {
+      while (bears.length > 0) {
+        bears.pop().dispose();
+      }
+      const initialCoords = [
+        [-1.35, 0.85,  0.30,  0.32],
+        [ 0.00, 0.95,  0.65, -0.15],
+        [ 1.35, 0.85,  0.20, -0.42],
+        [-0.70, 1.05, -0.85,  0.55],
+        [ 0.78, 1.10, -0.80, -0.60],
+        [ 0.05, 2.45,  0.00,  0.12]
+      ];
+      initialCoords.forEach((c, idx) => {
+        const flavorIdx = pickFlavorIndex(idx);
+        const bear = new GummyBear(flavorIdx, new THREE.Vector3(c[0], c[1], c[2]), c[3]);
+        bears.push(bear);
+      });
+    }
+
+    function pourMoreBears(count = 4) {
+      // Keep total bear count capped around 13 so real-time Marching Cubes stays locked at 60fps
+      const maxBears = 13;
+      while (bears.length + count > maxBears && bears.length > 0) {
+        const oldest = bears.shift();
+        if (oldest === grabbedBear) grabbedBear = null;
+        oldest.dispose();
+      }
+
+      for (let i = 0; i < count; i++) {
+        const flavorIdx = pickFlavorIndex(Math.floor(Math.random() * FLAVORS.length));
+        const dropPos = new THREE.Vector3(
+          (Math.random() - 0.5) * 2.1,
+          4.4 + i * 1.15,
+          (Math.random() - 0.5) * 1.8
+        );
+        const yaw = (Math.random() - 0.5) * Math.PI * 1.6;
+        const bear = new GummyBear(flavorIdx, dropPos, yaw);
+        // Give a gentle tumbling velocity on pour
+        for (const n of bear.nodes) {
+          n.vel.set((Math.random() - 0.5) * 2.5, -2.2, (Math.random() - 0.5) * 2.5);
+        }
+        bears.push(bear);
+      }
+    }
+
+    spawnInitialHandful();
+
+    // -------------------------------------------------------------------------
+    // 9. POINTER INTERACTION (GRAB ANY LIMB, STRETCH, SQUASH, THROW)
+    // -------------------------------------------------------------------------
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const dragPlane = new THREE.Plane();
+    const dragIntersect = new THREE.Vector3();
+
+    let grabbedBear = null;
+    let hoveredBear = null;
+    let lastGrabPos = new THREE.Vector3();
+    let smoothedThrowVel = new THREE.Vector3();
+    const cursorEl = document.getElementById('custom-cursor');
+
+    function updatePointerNDC(clientX, clientY) {
+      pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+      pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+      cursorEl.style.left = `${clientX}px`;
+      cursorEl.style.top = `${clientY}px`;
+    }
+
+    // Find closest soft-body mass node to camera ray
+    function pickBearNode(ray) {
+      let bestBear = null;
+      let bestNodeIdx = -1;
+      let bestScore = Infinity;
+
+      for (let b = 0; b < bears.length; b++) {
+        const bear = bears[b];
+        for (let i = 0; i < bear.nodes.length; i++) {
+          const node = bear.nodes[i];
+          const distToRay = ray.distanceToPoint(node.pos);
+          const pickRadius = node.radius * 1.65;
+          if (distToRay < pickRadius) {
+            const camDist = ray.origin.distanceTo(node.pos);
+            const score = camDist + distToRay * 1.5;
+            if (score < bestScore) {
+              bestScore = score;
+              bestBear = bear;
+              bestNodeIdx = i;
+            }
+          }
+        }
+      }
+      return { bear: bestBear, nodeIndex: bestNodeIdx };
+    }
+
+    function onPointerDown(e) {
+      if (e.target.closest('.control-card')) return;
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      updatePointerNDC(clientX, clientY);
+
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hit = pickBearNode(raycaster.ray);
+
+      if (hit.bear) {
+        grabbedBear = hit.bear;
+        grabbedBear.grabbedNodeIndex = hit.nodeIndex;
+        const nodePos = grabbedBear.nodes[hit.nodeIndex].pos;
+
+        // Create a drag plane facing the camera but tilted slightly so vertical & horizontal drags feel effortless
+        const camForward = new THREE.Vector3();
+        camera.getWorldDirection(camForward);
+        camForward.y *= 0.35;
+        camForward.normalize();
+        dragPlane.setFromNormalAndCoplanarPoint(camForward.negate(), nodePos);
+
+        grabbedBear.grabTarget.copy(nodePos);
+        lastGrabPos.copy(nodePos);
+        smoothedThrowVel.set(0, 0, 0);
+        cursorEl.classList.add('grabbing');
+      }
+    }
+
+    function onPointerMove(e) {
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      updatePointerNDC(clientX, clientY);
+
+      raycaster.setFromCamera(pointerNDC, camera);
+
+      if (grabbedBear && grabbedBear.grabbedNodeIndex !== -1) {
+        if (raycaster.ray.intersectPlane(dragPlane, dragIntersect)) {
+          // Allow pressing all the way down to y = 0.18 so the user can pancake the head onto the table
+          dragIntersect.y = Math.max(0.18, Math.min(5.5, dragIntersect.y));
+          dragIntersect.x = THREE.MathUtils.clamp(dragIntersect.x, -5.2, 5.2);
+          dragIntersect.z = THREE.MathUtils.clamp(dragIntersect.z, -4.5, 4.5);
+
+          grabbedBear.grabTarget.copy(dragIntersect);
+        }
+      } else {
+        const hit = pickBearNode(raycaster.ray);
+        hoveredBear = hit.bear;
+        if (hoveredBear) {
+          cursorEl.classList.add('hovering');
+        } else {
+          cursorEl.classList.remove('hovering');
+        }
+      }
+    }
+
+    function onPointerUp() {
+      if (grabbedBear) {
+        grabbedBear.onReleaseGrab(smoothedThrowVel);
+        grabbedBear = null;
+      }
+      cursorEl.classList.remove('grabbing');
+    }
+
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+    window.addEventListener('touchstart', onPointerDown, { passive: true });
+    window.addEventListener('touchmove', onPointerMove, { passive: true });
+    window.addEventListener('touchend', onPointerUp);
+
+    // -------------------------------------------------------------------------
+    // 10. UI CONTROLS BINDING
+    // -------------------------------------------------------------------------
+    const wobbleSlider = document.getElementById('wobble-slider');
+    const wobbleReadout = document.getElementById('wobble-readout');
+    wobbleSlider.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      wobbleSetting = val / 100;
+      wobbleReadout.textContent = `${val}%`;
+    });
+
+    const flavorNameEl = document.getElementById('flavor-name');
+    const eyebrowDotEl = document.getElementById('eyebrow-dot');
+    const swatchButtons = document.querySelectorAll('.swatch-btn');
+
+    swatchButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        swatchButtons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        const f = btn.dataset.flavor;
+        selectedFlavorFilter = f;
+
+        if (f === 'all') {
+          flavorNameEl.textContent = 'All Assorted';
+          eyebrowDotEl.style.background = '#e12d39';
+          bears.forEach((bear, idx) => bear.setFlavor(idx % FLAVORS.length));
+        } else {
+          const fIdx = parseInt(f, 10);
+          flavorNameEl.textContent = FLAVORS[fIdx].name;
+          eyebrowDotEl.style.background = '#' + FLAVORS[fIdx].color.getHexString();
+          bears.forEach((bear) => bear.setFlavor(fIdx));
+        }
+
+        // Give bears a cheerful little jiggle when changing flavors
+        bears.forEach((bear) => {
+          for (const n of bear.nodes) {
+            n.vel.y += 2.2 + Math.random() * 1.2;
+          }
+        });
+      });
+    });
+
+    document.getElementById('pour-btn').addEventListener('click', () => {
+      pourMoreBears(4);
+    });
+
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      spawnInitialHandful();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // -------------------------------------------------------------------------
+    // 11. MAIN 60FPS ANIMATION LOOP
+    // -------------------------------------------------------------------------
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const rawDt = clock.getDelta();
+      const dt = Math.min(rawDt, 0.033); // Cap delta for tab switching stability
+
+      // Track throw velocity when dragging
+      if (grabbedBear && grabbedBear.grabbedNodeIndex !== -1 && dt > 0.001) {
+        _v1.subVectors(grabbedBear.grabTarget, lastGrabPos).divideScalar(dt);
+        smoothedThrowVel.lerp(_v1, 0.35);
+        lastGrabPos.copy(grabbedBear.grabTarget);
+      }
+
+      // Step soft-body physics and inter-bear collisions
+      const substeps = 6;
+      for (let i = 0; i < bears.length; i++) {
+        bears[i].stepPhysics(dt, substeps);
+      }
+      resolveBearCollisions();
+
+      // Update implicit Marching Cubes meshes & measure peak stretch for UI
+      let peakStretch = 1.0;
+      for (let i = 0; i < bears.length; i++) {
+        bears[i].updateMarchingCubes();
+        if (bears[i].maxLocalStretch > peakStretch) {
+          peakStretch = bears[i].maxLocalStretch;
+        }
+      }
+
+      currentMaxStretch = THREE.MathUtils.lerp(currentMaxStretch, peakStretch, 0.25);
+      stretchReadoutEl.textContent = `${currentMaxStretch.toFixed(2)}×`;
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = () => {
+      animate();
+    };
+  </script>
+</body>
+</html>
